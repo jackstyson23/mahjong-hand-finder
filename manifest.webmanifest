@@ -1,0 +1,17 @@
+{
+  "name": "How close am I? — mahjong hand finder",
+  "short_name": "Hand Finder",
+  "description": "Tap in the tiles on your rack and American mahjong hands re-rank live by how many tiles away you are.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffc4d4",
+  "theme_color": "#ffc4d4",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

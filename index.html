@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Tap in the tiles on your rack and American mahjong hands re-rank live by how many tiles away you are, with jokers counted, missing tiles outlined and tiles to pass suggested. Enter your own card once, then use it every game.">
+<meta name="theme-color" content="#ffc4d4" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#35091c" media="(prefers-color-scheme:dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Hand Finder">
+<meta property="og:type" content="website">
+<meta property="og:title" content="How close am I? — mahjong hand finder">
+<meta property="og:description" content="Tap in your rack, see which hands you are closest to.">
+<meta property="og:image" content="icon-512.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Mahjong hand finder</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;800&display=swap">
+<style>
+/* Light palette is the base so older phones (pre-Safari 17.5, no light-dark()) still get colour. */
+:root{color-scheme:light dark;
+--bg:#ffc4d4;--ink:#3b0a20;--card:#fff;--soft:#7d3a55;--line:#f0a3ba;--rack:#8c1440;--lip:#650b2c;--go:#1b43c4;--goink:#fff;
+--ib:#1b43c4;--ig:#08703d;--ir:#c4182c;
+--red:#c4182c;--green:#08703d;--blue:#1b43c4}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+--bg:#35091c;--ink:#ffe6ee;--card:#521430;--soft:#f0a9c1;--line:#7d2c4d;--rack:#a51c4f;--lip:#74103a;--go:#ffd0de;--goink:#3b0a20;
+--ib:#9db4ff;--ig:#6fdca4;--ir:#ff9a9a}}
+:root[data-theme=dark]{
+--bg:#35091c;--ink:#ffe6ee;--card:#521430;--soft:#f0a9c1;--line:#7d2c4d;--rack:#a51c4f;--lip:#74103a;--go:#ffd0de;--goink:#3b0a20;
+--ib:#9db4ff;--ig:#6fdca4;--ir:#ff9a9a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Gabarito,"Trebuchet MS",sans-serif;overflow-x:clip;padding-bottom:48px}
+.wrap{max-width:1240px;margin:auto;padding-inline:16px}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding-block:14px 10px}
+h1{font-size:clamp(26px,4.6vw,40px);line-height:1.05;margin:0;font-weight:800}
+h2{font-size:24px;line-height:1.1;margin:0;font-weight:800}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--ink);background:none;font-weight:600}
+.btn:active{scale:.95}
+.btn.on,.btn.main{background:var(--go);border-color:var(--go);color:var(--goink)}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* tiles: everything scales from font-size = tile width */
+.t{width:1em;height:1.32em;padding:0;border:0;border-radius:.15em;background:#fffdfa;box-shadow:inset 0 -.05em 0 #e6d9d6,0 .07em 0 #d9698c,0 .11em .1em #3b0a2055;color:var(--c);display:inline-grid;place-content:center;justify-items:center;position:relative;line-height:1;flex:none;user-select:none;-webkit-user-select:none}
+.t b{font-size:.62em;font-weight:800;line-height:.95}
+.t i{font-style:normal;font-size:.36em;height:1em;line-height:1;margin-top:.12em;font-weight:600}
+.t svg{display:block;width:1em;height:1em}
+.t .big{font-size:.74em;height:1em;margin:0}
+.t small{font-size:.21em;font-weight:800;margin-top:.25em}
+/* rack */
+.rackbar{position:sticky;top:0;z-index:5;background:var(--bg);padding-block:4px 10px}
+.rack{container-type:inline-size;background:var(--rack);border-radius:14px;padding:12px 12px 16px;box-shadow:inset 0 -8px 0 var(--lip)}
+.slots{--n:7;--g:6px;font-size:42px;font-size:min(68px,calc((100cqw - (var(--n) - 1)*var(--g))/var(--n)));display:grid;grid-template-columns:repeat(var(--n),1em);gap:8px var(--g);justify-content:center}
+@media(min-width:640px){.slots{--n:14}}
+.hole{width:1em;height:1.32em;border-radius:.15em;background:var(--lip)}
+.slots .t{transition:transform .22s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.slots .t:hover{transform:translateY(-3px)}
+.slots .use{transform:translateY(-5px)}
+.slots .off{opacity:.45}
+.tip{min-height:34px;padding-top:8px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:15px}
+.tip .t{font-size:20px}
+/* board */
+.board{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.pick{container-type:inline-size;padding-top:8px}
+.keys{--g:5px;font-size:34px;font-size:min(56px,calc((100cqw - 8*var(--g))/9));display:grid;grid-template-columns:repeat(9,1em);gap:11px var(--g);justify-content:center}
+.keys .t{transition:transform .12s}
+.keys .t:active{transform:translateY(3px) scale(.95)}
+.keys .t:disabled{opacity:.35;cursor:default}
+.keys .n{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--rack);color:#fff;font-size:13px;line-height:20px;font-weight:800;font-style:normal}
+.acts{margin-top:16px;justify-content:center}
+@media(min-width:1000px){.board{grid-template-columns:480px minmax(0,1fr);gap:32px}.pick{position:sticky;top:180px;align-self:start}}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;margin-block:6px;scrollbar-width:thin}
+.chips .btn{flex:none;padding:0 14px;border-width:1.5px}
+.note{font-size:15px;color:var(--soft)}
+.note button,.link{background:none;border:0;padding:4px 0;text-decoration:underline;font-weight:600;color:var(--ink);min-height:32px}
+.hands{display:grid;gap:10px;margin-top:10px}
+.h{background:var(--card);border-radius:16px;box-shadow:0 0 0 0 var(--go);transition:box-shadow .15s}
+.h.sel{box-shadow:0 0 0 3px var(--go)}
+.h>button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:62px minmax(0,1fr);gap:4px 12px;padding:12px;border-radius:16px}
+.h>button:focus-visible{outline:3px solid var(--go)}
+.away{text-align:center;align-self:center;line-height:1}
+.away b{display:block;font-size:42px;font-weight:800;font-variant-numeric:tabular-nums}
+.away span{font-size:14px;color:var(--soft)}
+.win .away b{font-size:36px}
+.meta{font-size:14px;color:var(--soft);display:flex;gap:4px 12px;flex-wrap:wrap}
+.pat{display:flex;flex-wrap:wrap;gap:7px 9px;margin-top:6px;font-size:clamp(25px,3.4vw,33px)}
+.g{display:inline-flex;gap:2px}
+.need{background:none;box-shadow:none;outline:2px dashed var(--line);outline-offset:-2px;color:var(--soft)}
+.need>*{opacity:.75}
+.jk::after{content:"J";position:absolute;top:-.12em;right:-.1em;width:.46em;height:.46em;border-radius:50%;background:#6b21a8;color:#fff;display:grid;place-items:center;font-weight:800;font-size:1em;line-height:1}
+.jk::after{font-size:.36em;width:1.4em;height:1.4em;top:-.35em;right:-.3em}
+.more{padding:0 14px 14px;display:grid;gap:8px}
+.more .row{font-size:15px}.more .t{font-size:27px}
+.win{background:var(--go);color:var(--goink)}.win .meta,.win .away span{color:inherit}
+.fall{position:fixed;z-index:20;pointer-events:none;top:0;left:0;font-size:34px}
+.toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:22px;font-weight:600;z-index:30;width:max-content;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+/* card editor */
+.edit{background:var(--card);border-radius:18px;padding:16px;display:grid;gap:14px}
+.two{display:grid;gap:20px;padding-top:10px;align-items:start}
+@media(min-width:900px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+label{display:grid;gap:4px;font-weight:600;font-size:15px}
+input[type=text],input[type=number],select,textarea{font-size:16px;font-weight:400;min-height:44px;width:100%;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px}
+label.ck{display:flex;align-items:center;gap:8px;min-height:44px}.ck input{width:22px;height:22px;accent-color:var(--go)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.line{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:27px;font-weight:800;line-height:1.2;min-height:34px;letter-spacing:.03em}
+.b{color:var(--ib)}.gr{color:var(--ig)}.r{color:var(--ir)}
+.pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.pad button{min-height:44px;border-radius:12px;border:0;background:var(--bg);font-weight:800;font-size:18px}
+.pad .wide{grid-column:span 3;font-size:16px}
+.pen{flex:1;border-width:2px;border-color:currentColor;padding:0 6px}
+.pen[aria-pressed=true]{background:currentColor}.pen[aria-pressed=true] span{color:var(--card)}
+.mine{display:grid;gap:8px}
+.mine li,.mine{list-style:none;margin:0;padding:0}
+.mine li{background:var(--card);border-radius:14px;padding:10px 14px}
+.mine .line{font-size:21px;min-height:0}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;text-decoration:underline}
+code{overflow-wrap:anywhere}
+.drawer{display:none}
+.fine{font-size:14px;color:var(--soft);text-align:center;margin-top:24px}
+/* phone: tiles live in a drawer under your thumb, hands scroll above it */
+@media(max-width:699px){
+header{padding-block:10px 8px;flex-wrap:nowrap;gap:8px}h1{font-size:21px;text-wrap:balance}nav.row{gap:6px;flex-wrap:nowrap;flex:none}nav .btn{padding:0 11px;font-size:15px}
+.rackbar{padding-block:2px 6px}.rack{padding:10px 10px 14px}
+.pick{position:fixed;inset:auto 0 0;z-index:6;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -4px 18px #3b0a2040;padding:0 14px calc(10px + env(safe-area-inset-bottom,0px))}
+.drawer{display:block;width:100%;min-height:44px;border:0;background:none;font-weight:600}
+.drawer::before{content:"";display:block;width:44px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 4px}
+.acts{margin-top:12px;flex-wrap:nowrap}.acts .btn{padding:0 14px}
+.shut .keys,.shut .acts{display:none}
+body{padding-bottom:350px}
+body:has(#play:not([hidden])){padding-bottom:350px}body:has(#play:not([hidden]) .shut){padding-bottom:75px}
+.h>button{grid-template-columns:50px minmax(0,1fr);gap:4px 10px;padding:12px 10px}
+.toast{bottom:auto;top:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="wrap">
+<header><h1>How close am I?</h1>
+<nav class="row"><button class="btn on" id="tab-play">Find a hand</button><button class="btn" id="tab-card">My card</button></nav></header>
+
+<main id="play">
+<div class="rackbar"><div class="rack"><div class="slots" id="rack"></div></div><div class="tip" id="tip" aria-live="polite"></div></div>
+<div class="board">
+<section class="pick" aria-label="Tile picker"><button class="drawer" id="drawer" aria-expanded="true">See hands</button><div class="keys" id="keys"></div>
+<div class="row acts"><button class="btn" id="undo">Undo</button><button class="btn" id="clear">Clear</button><button class="btn" id="deal">Random deal</button></div></section>
+<section aria-label="Closest hands"><div class="row" style="justify-content:space-between"><h2>Closest hands</h2><label class="ck"><input type="checkbox" id="showc">Show concealed hands</label></div>
+<div class="chips" id="chips"></div><div class="note" id="src"></div>
+<div class="hands" id="hands"></div>
+<div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="all">Show all</button></div></section>
+</div></main>
+
+<main id="card" hidden>
+<p class="note" id="where" style="color:var(--ink)">Copy each line from your League card once. After that the finder ranks your real hands.</p>
+<div class="two">
+<form class="edit" id="form">
+<h2 id="ftitle">Add a hand</h2>
+<div class="line" id="prev" aria-live="polite"></div><div class="note" id="count"></div>
+<div class="row" role="group" aria-label="Ink colour on the card"><button type="button" class="btn pen b" data-pen="b"><span>Blue</span></button><button type="button" class="btn pen r" data-pen="r"><span>Red</span></button><button type="button" class="btn pen gr" data-pen="g"><span>Green</span></button></div>
+<div class="pad" id="pad"></div>
+<label>Or type it<input type="text" id="tiles" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="FF 111g 222g 333r 444r"></label>
+<div class="fields">
+<label>Section<select id="section"></select></label>
+<label>Numbers<select id="step"><option value="0">Only as printed</option><option value="1">Any run or like number</option><option value="2">Shift by 2 (stay odd or even)</option><option value="3">Shift by 3 (stay in 3, 6, 9)</option></select></label>
+<label>Points<input type="number" id="points" min="0" max="100" step="5" value="25"></label>
+<label class="ck"><input type="checkbox" id="conceal">Concealed</label></div>
+<div class="row"><button class="btn main" id="save">Save hand</button><button type="button" class="btn" id="cancel" hidden>Cancel</button></div>
+<details><summary>What the letters mean</summary><p class="note">F flower, N E W S winds, X any one wind, 0 soap, D the dragon that matches its colour, capital R and G red and green dragon. The ink colours are only “suit one, two, three”; the finder tries every real suit.</p></details>
+</form>
+<section><div class="row" style="justify-content:space-between"><h2 id="mtitle">Your hands</h2><label class="ck"><input type="checkbox" id="practice">Include practice hands</label></div>
+<ul class="mine" id="mine"></ul>
+<details><summary>Paste or copy many hands</summary><div class="mine"><p class="note">One hand per line: section | tiles | number shift 0 to 3 | X or C | points. For example:<br><code>Consecutive Run | FF 111g 222g 333r 444r | 1 | X | 25</code></p><label>Lines<textarea id="bulk" rows="6" autocapitalize="off" spellcheck="false"></textarea></label><div class="row"><button class="btn main" id="addbulk">Add these</button><button class="btn" id="copy">Copy my card</button></div></div></details></section>
+</div></main>
+<p class="fine" id="fine">Not affiliated with or endorsed by the National Mah Jongg League.</p></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem('mj-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('mj-'+k,JSON.stringify(v))}catch{}}};
+const SECTIONS=['2026','2468','Any Like Numbers','Quints','Consecutive Run','13579','Winds and Dragons','369','Singles and Pairs'];
+
+/* Practice hands: written for this page, not taken from any published card */
+const PRACTICE=[
+['2026','FF 2026b 2026g DDDDr',0],['2026','FFFF 2026b 222g 666g',0],
+['2468','22b 44b 666b 888b DDDDb',0],['2468','FFFF 2468b 222r 888g',0],
+['Any Like Numbers','FFF 111b 111g 111r DDb',1],['Any Like Numbers','FFFF 11b 1111g 1111r',1],
+['Quints','11111b 2222g 33333b',1],['Quints','FFFF 11111b 22222g',1],
+['Consecutive Run','FF 111b 222b 333g 444g',1],['Consecutive Run','11b 22b 333b 444b 5555b',1],
+['13579','11b 33b 555b 777b 9999b',0],['13579','FFFF 1111b 55g 9999b',0],
+['Winds and Dragons','NNNN EE WW SSSS FF',0],['Winds and Dragons','FF NEWS DDDDb DDDDg',0],
+['369','FFF 333b 666b 999b DDg',0],['369','FF 3333b 6666g 9999r',0],
+['Singles and Pairs','FF 11b 22b 33b 44b 55b 66b',1,1],['Singles and Pairs','NN EE WW SS 11b 11g 11r',1,1]
+].map((h,i)=>({id:'p'+i,section:h[0],tiles:h[1],step:h[2],conceal:!!h[3],points:h[3]?50:25,practice:true}));
+
+/* ---------- tiles ---------- */
+const SUIT={C:'crak',B:'bam',D:'dot'},HON=['N','E','W','S','R','G','0','F','J'];
+const ORDER=[...'CBD'].flatMap(s=>[1,2,3,4,5,6,7,8,9].map(n=>n+s)).concat(HON);
+const rank=t=>ORDER.indexOf(t),cap=t=>t=='F'||t=='J'?8:4;
+const NAME={N:'North',E:'East',W:'West',S:'South',R:'Red dragon',G:'Green dragon',0:'Soap',F:'Flower',J:'Joker'};
+const name=t=>NAME[t]||t[0]+' '+SUIT[t[1]];
+const col=t=>t=='R'||t[1]=='C'?'--red':t=='G'||t[1]=='B'?'--green':t=='0'||t[1]=='D'?'--blue':0;
+const BAM='<svg viewBox="0 0 20 20"><path d="M6 1v18M14 1v18" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M2 10h16" stroke="#fffdfa" stroke-width="2"/></svg>';
+const DOT='<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="10" cy="10" r="2.4" fill="currentColor"/></svg>';
+const FLOWER='<svg viewBox="0 0 40 40">'+[0,72,144,216,288].map(a=>`<ellipse cx="20" cy="10" rx="7.5" ry="9.5" fill="#e23d74" transform="rotate(${a} 20 20)"/>`).join('')+'<circle cx="20" cy="20" r="6" fill="#ffc93c"/></svg>';
+const JOKER='<svg viewBox="0 0 40 40"><path d="M5 30 3 10l10 9 7-15 7 15 10-9-2 20z" fill="#6b21a8"/><rect x="5" y="31" width="30" height="5" rx="2" fill="#e23d74"/><circle cx="3" cy="9" r="3" fill="#ffc93c"/><circle cx="20" cy="4" r="3.5" fill="#ffc93c"/><circle cx="37" cy="9" r="3" fill="#ffc93c"/></svg>';
+const SOAP='<svg viewBox="0 0 40 40"><rect x="8" y="3" width="24" height="34" rx="3" fill="none" stroke="currentColor" stroke-width="3.5"/><rect x="14" y="9" width="12" height="22" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+function face(t){
+ if(t=='F')return`<i class="big">${FLOWER}</i>`;
+ if(t=='J')return`<i class="big">${JOKER}</i><small>JOKER</small>`;
+ if(t=='0')return`<i class="big">${SOAP}</i>`;
+ if(t=='R'||t=='G')return`<b>${t=='R'?'中':'發'}</b><small>${t=='R'?'RED':'GREEN'}</small>`;
+ if('NEWS'.includes(t))return`<b>${t}</b><i>${{N:'北',E:'東',W:'西',S:'南'}[t]}</i>`;
+ return`<b>${t[0]}</b><i>${{C:'萬',B:BAM,D:DOT}[t[1]]}</i>`}
+const sty=t=>`style="--c:${col(t)?`var(${col(t)})`:'#2a1720'}"`;
+const mini=(t,c='')=>`<span class="t ${c}" ${c.includes('need')?'':sty(t)} role="img" aria-label="${name(t)}">${face(t)}</span>`;
+
+/* ---------- reading a hand and measuring distance ---------- */
+function parse(str){
+ return str.trim().split(/\s+/).filter(Boolean).map(w=>{
+  let ink='b',s=w;const m=/^(.+)([bgr])$/.exec(w);if(m){s=m[1];ink=m[2]}
+  s=s.toUpperCase();
+  return{s,ink,ok:/^[0-9FDNEWSRGX]+$/.test(s),color:/[1-9D]/.test(s)}})}
+const size=g=>g.reduce((n,x)=>n+x.s.length,0);
+const suitSets=k=>{let r=[[]];while(k--)r=r.flatMap(a=>[...'CBD'].filter(s=>!a.includes(s)).map(s=>[...a,s]));return r};
+const cache=new Map;
+function variants(h){
+ const key=h.tiles+'|'+h.step;if(cache.has(key))return cache.get(key);
+ const g=parse(h.tiles),inks=[...new Set(g.filter(x=>x.color).map(x=>x.ink))],nums=g.flatMap(x=>[...x.s].filter(c=>/[1-9]/.test(c)).map(Number));
+ const shifts=[0];if(+h.step&&nums.length)for(let k=-8;k<9;k++)if(k&&k%h.step==0&&Math.min(...nums)+k>0&&Math.max(...nums)+k<10)shifts.push(k);
+ const winds=g.some(x=>x.s.includes('X'))?[...'NEWS']:[''],out=[];
+ for(const set of suitSets(inks.length))for(const k of shifts)for(const w of winds)out.push(g.flatMap((x,gi)=>{
+  const su=set[inks.indexOf(x.ink)],soft=x.s.length>2&&new Set(x.s).size==1;
+  return[...x.s].map(c=>({gi,soft,t:/[1-9]/.test(c)?+c+k+su:c=='D'?{C:'R',B:'G',D:'0'}[su]:c=='X'?w:c}))}));
+ cache.set(key,out);return out}
+function measure(cells,have){
+ const left={...have},st=Array(cells.length).fill('need');let hard=0,away=0;
+ // real tiles go to singles and pairs first, since jokers can't
+ for(const soft of[false,true])cells.forEach((c,i)=>{if(c.soft==soft&&left[c.t]>0){left[c.t]--;st[i]='have'}});
+ let j=have.J||0;
+ cells.forEach((c,i)=>{if(st[i]=='need'){if(c.soft&&j>0){j--;st[i]='jk'}else{away++;if(!c.soft)hard++}}});
+ return{cells,st,away,hard}}
+function best(h,have){
+ let ties=[],b=1e9;
+ for(const v of variants(h)){const m=measure(v,have),s=m.away*100+m.hard;if(s<b){b=s;ties=[m]}else if(s==b)ties.push(m)}
+ return{h,score:b,ties}}
+
+/* ---------- state ---------- */
+let nid=1;const mk=t=>({id:nid++,t});
+const SAMPLE=['2C','2C','2C','4C','4C','6C','6C','8C','8C','R','R','F','J'];
+let rack=ls.get('rack',SAMPLE).filter(t=>ORDER.includes(t)).slice(0,14).map(mk),past=[],sel=null,way={},sect='',showAll=false,mine=[],usePractice=ls.get('practice',null),won=false,isSample=ls.get('rack',null)===null;
+const LOCAL='Copy each line from your own League card once. Hands are saved in this browser only, so keep a copy.';
+const counts=()=>rack.reduce((o,x)=>(o[x.t]=(o[x.t]||0)+1,o),{});
+const practiceOn=()=>usePractice??!mine.length;
+let showC=ls.get('showc',true);$('showc').checked=showC;
+const pool=()=>[...mine,...(practiceOn()?PRACTICE:[])].filter(h=>showC||!h.conceal);
+const pickWay=r=>r.ties[(way[r.h.id]||0)%r.ties.length];
+let toastT;function toast(s){$('toast').textContent=s;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),2400)}
+
+/* move things smoothly from where they were to where they are */
+function moving(box,attr,draw,from){
+ const old=new Map([...box.querySelectorAll(`[${attr}]`)].map(e=>[e.getAttribute(attr),e.getBoundingClientRect()]));
+ draw();if(calm)return;
+ for(const e of box.querySelectorAll(`[${attr}]`)){
+  const a=old.get(e.getAttribute(attr)),n=e.getBoundingClientRect(),o=a||(from&&from(e));
+  if(o){const x=o.left-n.left,y=o.top-n.top;if(x||y)e.animate([{translate:`${x}px ${y}px`,zIndex:3},{translate:'0 0',zIndex:3}],{duration:a?320:380,easing:'cubic-bezier(.25,1.25,.4,1)'})}
+  else if(attr=='data-h')e.animate([{opacity:0},{opacity:1}],{duration:200})}}
+
+/* ---------- drawing ---------- */
+$('keys').innerHTML=ORDER.map(t=>`<button class="t" data-k="${t}" ${sty(t)} aria-label="Add ${name(t)}">${face(t)}<em class="n" hidden></em></button>`).join('');
+let dealt=false,seeText='See hands';
+function draw(){
+ const have=counts(),res=pool().map(h=>best(h,have)).sort((a,b)=>a.score-b.score);
+ const secs=[...new Set(pool().map(h=>h.section))].sort((a,b)=>(SECTIONS.indexOf(a)+99)%99-(SECTIONS.indexOf(b)+99)%99);
+ if(!secs.includes(sect))sect='';
+ const chosen=res.find(r=>r.h.id==sel),m=chosen&&pickWay(chosen);if(!chosen)sel=null;
+ // rack order: by suit, or lined up with the chosen hand
+ const sorted=[...rack].sort((a,b)=>rank(a.t)-rank(b.t)||a.id-b.id);let used=new Set,view=sorted;
+ if(m){m.cells.forEach((c,i)=>{const want=m.st[i]=='have'?c.t:m.st[i]=='jk'?'J':0,x=want&&sorted.find(q=>q.t==want&&!used.has(q.id));if(x)used.add(x.id)});
+  const map=new Map(sorted.map(x=>[x.id,x]));view=[...[...used].map(i=>map.get(i)),...sorted.filter(x=>!used.has(x.id))]}
+ moving($('rack'),'data-id',()=>{$('rack').innerHTML=view.map(x=>`<button class="t ${m?used.has(x.id)?'use':'off':''}" data-id="${x.id}" ${sty(x.t)} aria-label="Remove ${name(x.t)}">${face(x.t)}</button>`).join('')+'<span class="hole"></span>'.repeat(14-rack.length)},
+  e=>{const t=rack.find(x=>x.id==e.dataset.id).t;return document.querySelector(`[data-k="${t}"]`).getBoundingClientRect()});
+ for(const k of $('keys').children){const n=have[k.dataset.k]||0,em=k.lastElementChild;em.hidden=!n;em.textContent=n;k.disabled=n>=cap(k.dataset.k)}
+ // what to pass
+ let tip='';
+ if(!rack.length)tip='Tap tiles below to fill your rack.';
+ else if(m){const off=view.filter(x=>!used.has(x.id));tip=off.length?`Not in this hand: ${off.slice(0,9).map(x=>mini(x.t)).join('')}`:'Every tile on your rack is working for this hand.'}
+ else{const top=res.slice(0,3).map(pickWay),spare=[],seen={};
+  for(const x of sorted){const i=seen[x.t]=(seen[x.t]||0)+1;if(x.t!='J'&&top.every(v=>v.cells.filter((c,j)=>c.t==x.t&&v.st[j]=='have').length<i))spare.push(x.t)}
+  tip=(isSample?'Sample rack. Clear it to enter yours. ':'')+(top.length&&spare.length?`Your top ${top.length} hands don’t use ${spare.slice(0,8).map(t=>mini(t)).join('')}`:`${rack.length} of 14 tiles. Tap one to take it off.`)}
+ $('tip').innerHTML=tip;
+ $('undo').disabled=!past.length;
+ $('chips').innerHTML=['',...secs].map(s=>`<button class="btn ${s==sect?'on':''}" data-s="${esc(s)}" aria-pressed="${s==sect}">${esc(s)||'All'}</button>`).join('');
+ $('src').innerHTML=practiceOn()?(mine.length?'Your card plus practice hands.':'These are practice hands, not the League’s 2026 hands.')+' <button data-go="card">'+(mine.length?'Edit my card':'Add my card')+'</button>':`Ranking your own card: ${mine.length} saved.`;
+ const list=res.filter(r=>!sect||r.h.section==sect),shown=showAll?list:list.slice(0,8);
+ if(sel&&!shown.some(r=>r.h.id==sel)){const r=list.find(r=>r.h.id==sel);if(r)shown.push(r)}
+ $('all').hidden=list.length<=8;$('all').textContent=showAll?'Show fewer':`Show all ${list.length}`;
+ const foc=document.activeElement?.closest?.('.h')?.dataset.h;
+ moving($('hands'),'data-h',()=>{$('hands').innerHTML=shown.map(r=>card(r,r.h.id==sel)).join('')||`<p>${showC?'No hands here yet.':'No exposed hands here. Turn on concealed hands to see more.'}</p>`});
+ if(foc)$('hands').querySelector(`[data-h="${CSS.escape(foc)}"]>button`)?.focus({preventScroll:true});
+ const near=res[0]&&pickWay(res[0]).away;seeText=!res.length?'See hands':near?`Closest hand is ${near} away. See hands`:'Mahjong! See hands';if($('drawer').getAttribute('aria-expanded')=='true')$('drawer').textContent=seeText;
+ const w=res.some(r=>!pickWay(r).away);if(w&&!won&&dealt)party();won=w;dealt=true}
+function card(r,open){
+ const m=pickWay(r),h=r.h,gs=[];m.cells.forEach((c,i)=>(gs[c.gi]??=[]).push(mini(c.t,m.st[i]=='have'?'':m.st[i])));
+ let more='';
+ if(open){const need={};m.cells.forEach((c,i)=>{if(m.st[i]=='need'){const k=c.t+(c.soft?'s':'h');(need[k]??={t:c.t,soft:c.soft,n:0}).n++}});
+  const grp=s=>Object.values(need).filter(x=>x.soft==s).map(x=>`<span class="row" style="gap:4px">${mini(x.t)}${x.n>1?'×'+x.n:''}</span>`).join('');
+  const a=grp(true),b=grp(false);
+  more=`<div class="more">${a?`<div class="row">Need, or a joker: ${a}</div>`:''}${b?`<div class="row">Need the real tile: ${b}</div>`:''}${r.ties.length>1?`<div><button class="btn" data-way="${esc(h.id)}">Try another way (${(way[h.id]||0)%r.ties.length+1} of ${r.ties.length})</button></div>`:''}</div>`}
+ return`<article class="h ${open?'sel':''} ${m.away?'':'win'}" data-h="${esc(h.id)}"><button aria-expanded="${open}"><div class="away">${m.away?`<b>${m.away}</b><span>away</span>`:'<b>0</b><span>Mahjong!</span>'}</div><div><div class="meta"><span>${esc(h.section)}</span><span>${h.conceal?'Concealed':'Exposed'}</span><span>${+h.points||0} points</span></div><div class="pat">${gs.map(g=>`<span class="g">${g.join('')}</span>`).join('')}</div></div></button>${more}</article>`}
+function party(){toast('Mahjong!');if(calm)return;
+ for(let i=0;i<26;i++){const e=document.createElement('div'),t=ORDER[Math.random()*36|0],x=Math.random()*innerWidth;e.className='fall';e.innerHTML=mini(t);document.body.append(e);
+  e.animate([{transform:`translate(${x}px,-60px) rotate(0)`},{transform:`translate(${x+Math.random()*160-80}px,${innerHeight+60}px) rotate(${Math.random()*720-360}deg)`}],{duration:1400+Math.random()*1400,delay:Math.random()*500,easing:'cubic-bezier(.4,0,.8,.7)',fill:'both'}).onfinish=()=>e.remove()}}
+
+/* ---------- rack actions ---------- */
+function change(f){past.push(rack);past=past.slice(-60);rack=f([...rack]);isSample=false;ls.set('rack',rack.map(x=>x.t));draw()}
+$('keys').onclick=e=>{const k=e.target.closest('[data-k]');if(!k)return;
+ if(rack.length>13){toast('Your rack is full. Tap a tile on it to take it off.');if(!calm)$('rack').animate([{translate:'0'},{translate:'-7px'},{translate:'7px'},{translate:'0'}],{duration:220});return}
+ change(r=>[...r,mk(k.dataset.k)])};
+$('rack').onclick=e=>{const b=e.target.closest('[data-id]');if(b)change(r=>r.filter(x=>x.id!=b.dataset.id))};
+$('undo').onclick=()=>{if(past.length){rack=past.pop();ls.set('rack',rack.map(x=>x.t));draw()}};
+$('clear').onclick=()=>{sel=null;change(()=>[])};
+$('deal').onclick=()=>{const w=ORDER.flatMap(t=>Array(cap(t)).fill(t));sel=null;change(()=>Array.from({length:13},()=>mk(w.splice(Math.random()*w.length|0,1)[0])))};
+const drawer=o=>{document.querySelector('.pick').classList.toggle('shut',!o);$('drawer').textContent=o?seeText:'Add tiles';$('drawer').setAttribute('aria-expanded',o)};
+$('drawer').onclick=()=>drawer($('drawer').getAttribute('aria-expanded')=='false');
+$('chips').onclick=e=>{const b=e.target.closest('[data-s]');if(b){sect=b.dataset.s;const x=$('chips').scrollLeft;draw();$('chips').scrollLeft=x}};
+$('showc').onchange=e=>{showC=e.target.checked;ls.set('showc',showC);draw()};
+$('all').onclick=()=>{showAll=!showAll;draw()};
+$('hands').onclick=e=>{const w=e.target.closest('[data-way]');if(w){way[w.dataset.way]=(way[w.dataset.way]||0)+1;return draw()}
+ const h=e.target.closest('.h>button');if(h){const id=h.parentNode.dataset.h;sel=sel==id?null:id;if(sel&&innerWidth<700)drawer(false);draw()}};
+
+/* ---------- my card ---------- */
+let pen='b',editing=null;
+const ink={b:'b',g:'gr',r:'r'};
+const printed=s=>parse(s).map(g=>`<span class="${g.color?ink[g.ink]:'b'}">${esc(g.s)}</span>`).join('');
+const problem=s=>{const g=parse(s),bad=g.find(x=>!x.ok),n=size(g);return bad?`“${bad.s}” has a letter I don’t know.`:n!=14?`${n} of 14 tiles`:''};
+$('section').innerHTML=SECTIONS.map(s=>`<option>${s}</option>`).join('');
+$('pad').innerHTML=[...'123456789','0','F','D',...'NEWSRG'].map(c=>`<button type="button" data-c="${c}">${c}</button>`).join('')+'<button type="button" class="wide" data-c=" ">Next group</button><button type="button" class="wide" data-c="del">Delete</button>';
+function preview(){const s=$('tiles').value;$('prev').innerHTML=printed(s)||'<span class="note">Your hand appears here</span>';$('count').textContent=s.trim()?problem(s)||'14 tiles. Ready to save.':'Pick the ink colour, then tap what’s printed.';
+ document.querySelectorAll('[data-pen]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pen==pen));
+ ls.set('draft',{tiles:s,section:$('section').value,step:$('step').value,points:$('points').value,conceal:$('conceal').checked,editing})}
+function fill(d){$('tiles').value=d.tiles||'';$('section').value=SECTIONS.includes(d.section)?d.section:SECTIONS[0];$('step').value=d.step??0;$('points').value=d.points??25;$('conceal').checked=!!d.conceal;setEdit(d.editing||null)}
+function setEdit(id){editing=id;$('ftitle').textContent=id?'Edit hand':'Add a hand';$('cancel').hidden=!id;preview()}
+document.querySelector('[data-pen]').parentNode.onclick=e=>{const b=e.target.closest('[data-pen]');if(b){pen=b.dataset.pen;preview()}};
+$('pad').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c,f=$('tiles');let v=f.value;
+ if(c==' ')v=v.trimEnd()+(v.trim()?' ':'');
+ else{let i=v.lastIndexOf(' ')+1,head=v.slice(0,i),g=v.slice(i)?parse(v.slice(i))[0]:null;
+  if(c=='del'){if(!g)v=v.trimEnd();else{const s=g.s.slice(0,-1);v=head+s+(/[1-9D]/.test(s)?g.ink:'')}}
+  else{const colored=/[1-9D]/.test(c);if(g&&colored&&g.color&&g.ink!=pen){head=v+' ';g=null}
+   const s=(g?.s||'')+c;v=head+s+(/[1-9D]/.test(s)?(g?.color?g.ink:pen):'')}}
+ f.value=v;preview()};
+$('form').oninput=preview;
+$('form').onsubmit=async e=>{e.preventDefault();const s=$('tiles').value.trim().replace(/\s+/g,' '),p=s?problem(s):'Add some tiles first.';if(p)return toast(p);
+ const h={tiles:s,section:$('section').value,step:+$('step').value,points:+$('points').value||0,conceal:$('conceal').checked};
+ $('save').disabled=true;const ok=await store([{id:editing||newId(),...h}]);$('save').disabled=false;
+ if(ok){toast(editing?'Hand updated':'Hand saved');fill({section:h.section,step:h.step,points:h.points})}};
+$('cancel').onclick=()=>fill({section:$('section').value});
+const newId=()=>'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const clean=(id,d)=>({id,tiles:String(d.tiles||''),section:String(d.section||'Other'),step:[0,1,2,3].includes(+d.step)?+d.step:0,points:+d.points||0,conceal:!!d.conceal});
+function setMine(a){mine=a.filter(h=>!problem(h.tiles)).sort((x,y)=>SECTIONS.indexOf(x.section)-SECTIONS.indexOf(y.section)||(x.id<y.id?-1:1));drawMine();draw()}
+async function store(list){
+ const m=new Map(mine.map(h=>[h.id,h]));list.forEach(h=>m.set(h.id,h));setMine([...m.values()]);ls.set('mine',mine);return true}
+async function drop(id){
+ setMine(mine.filter(h=>h.id!=id));ls.set('mine',mine);if(editing==id)fill({});toast('Hand deleted')}
+function drawMine(){$('tab-card').textContent=mine.length?`My card (${mine.length})`:'My card';$('practice').checked=practiceOn();
+ $('mine').innerHTML=mine.map(h=>`<li><div class="line">${printed(h.tiles)}</div><div class="row" style="gap:2px 14px"><span class="note">${esc(h.section)}, ${h.conceal?'concealed':'exposed'}, ${h.points} points</span><button class="link" data-e="${esc(h.id)}">Edit</button><button class="link" data-d="${esc(h.id)}">Delete</button></div></li>`).join('')||'<li>Nothing yet. Start with the section you play most; even five hands makes the finder useful.</li>'}
+$('mine').onclick=e=>{const a=e.target.closest('[data-e]'),d=e.target.closest('[data-d]');
+ if(a){const h=mine.find(x=>x.id==a.dataset.e);fill({...h,editing:h.id});$('form').scrollIntoView({behavior:calm?'auto':'smooth'})}
+ if(d){if(d.dataset.sure)drop(d.dataset.d);else{d.dataset.sure=1;d.textContent='Tap again to delete'}}};
+$('practice').onchange=e=>{usePractice=e.target.checked;ls.set('practice',usePractice);draw()};
+$('bulk').value=ls.get('bulk','');$('bulk').oninput=()=>ls.set('bulk',$('bulk').value);
+$('addbulk').onclick=async()=>{const good=[],bad=[];
+ $('bulk').value.split('\n').filter(l=>l.trim()).forEach(l=>{const[s,t='',k='0',x='X',p='25']=l.split('|').map(a=>a.trim());
+  !problem(t)&&/^[0-3]$/.test(k)?good.push({id:newId(),section:s||'Other',tiles:t.replace(/\s+/g,' '),step:+k,conceal:/^c/i.test(x),points:+p||0}):bad.push(l)});
+ if(!good.length&&!bad.length)return toast('Paste some lines first.');
+ $('addbulk').disabled=true;const ok=!good.length||await store(good);$('addbulk').disabled=false;if(!ok)return;$('bulk').value=bad.join('\n');ls.set('bulk',$('bulk').value);toast(`Added ${good.length}.`+(bad.length?` ${bad.length} need fixing: 14 tiles each.`:''))};
+$('copy').onclick=async()=>{const s=mine.map(h=>[h.section,h.tiles,h.step,h.conceal?'C':'X',h.points].join(' | ')).join('\n');if(!s)return toast('No hands to copy yet.');try{await navigator.clipboard.writeText(s);toast('Copied')}catch{$('bulk').value=s;toast('Couldn’t copy, so it’s in the box to select.')}};
+
+/* ---------- views and loading ---------- */
+function route(){const c=location.hash=='#card';$('card').hidden=!c;$('play').hidden=c;$('tab-card').classList.toggle('on',c);$('tab-play').classList.toggle('on',!c)}
+const go=v=>{location.hash=v;route();scrollTo(0,0)};
+$('tab-play').onclick=()=>go('play');$('tab-card').onclick=()=>go('card');$('src').onclick=e=>{if(e.target.closest('[data-go]'))go('card')};
+addEventListener('hashchange',route);route();
+fill(ls.get('draft',{}));setMine(ls.get('mine',[]).map(h=>clean(h.id,h)));
+$('where').textContent=LOCAL;
+}</script></body></html>
